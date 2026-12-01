@@ -1,0 +1,30 @@
+name: Install from the bucket
+
+# Installs exactly as users do: from this bucket on GitHub.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Scoop, bucket, install, run
+        shell: pwsh
+        run: |
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+          .\install-scoop.ps1 -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop bucket add 404me https://github.com/DamienDrash/scoop-bucket
+          scoop install 404me/404me
+          if ($LASTEXITCODE) { exit 1 }
+          404me --version
+          if ($LASTEXITCODE) { exit 1 }
